@@ -1,79 +1,69 @@
 # Root filesystem and storage expansion
 
-## Intended layout
+## Intended behavior
 
 The project requirement for the Cubie A5E image was:
-- Initial root filesystem partition: 1024 MB.
+- Initial root partition: 1024 MB.
 - Filesystem: EXT4.
-- On first boot, expand the root partition/filesystem to use the remaining available SD-card space.
-- Include tools needed for partition and filesystem resizing.
+- Expand the root partition and filesystem to use the remaining SD-card capacity during first boot.
+- Include the partition and filesystem utilities required by the service.
 
-The automatic expansion behavior must be verified on the actual board and SD card. Inclusion of packages or an init script is not sufficient evidence that resizing succeeded.
+## Packages in the final manifest
 
-## Packages confirmed in final manifest
-
-The final firmware manifest included:
-
+The December 6, 2026 manifest included:
 - `block-mount`
 - `e2fsprogs`
 - `libparted`
 - `parted`
 - `resize2fs`
 
-Observed versions at build time:
-- block-mount: `2026.11.07~5e371ecf-r1`
-- e2fsprogs: `1.47.4-r1`
-- libparted: `3.8-r1`
-- parted: `3.8-r1`
-- resize2fs: `1.47.0` was observed on the WSL host; the target package manifest listed `1.47.4-r1`.
+The target manifest listed e2fsprogs `1.47.4-r1`, libparted `3.8-r1`, parted `3.8-r1`, and resize2fs as part of the e2fsprogs package set. Versions are build-time observations, not permanent requirements.
 
-## Expansion service
+## Committed implementation
 
-The service source was initially created in the top-level `files/` overlay. A build search did not find it in the expected rootfs path, so it was copied into the base-files package directory.
+The repository contains:
+- `files/etc/init.d/rootfs-expand`
+- `files/etc/rc.d/S99rootfs-expand`
 
-Final source paths:
+The startup entry is a Git symbolic link whose target is `../init.d/rootfs-expand`. The service is configured to run at start priority 99.
 
-```
-package/base-files/files/etc/init.d/rootfs-expand
-package/base-files/files/etc/rc.d/S99rootfs-expand
-```
+The service:
+1. Avoids repeating work when its completion marker exists.
+2. Uses the OpenWrt boot-device helpers to identify the boot disk and partition 2.
+3. Checks that the mounted root filesystem is EXT4 and resolves to the expected root partition.
+4. Expands partition 2 with `parted`.
+5. Records a pending marker and reboots so the filesystem can be resized on the next boot.
+6. Runs `resize2fs`, then records completion.
 
-The startup link points to:
+This describes the committed script's intended control flow; it is not proof that every device layout or boot path is handled correctly.
 
-```
-../init.d/rootfs-expand
-```
+## Verification status
 
-The shell syntax check passed:
+The script passed a shell syntax check with `sh -n`, and the service was found in the rebuilt root filesystem. The developer confirmed the firmware booted, but did not complete an on-device storage expansion test.
 
-```sh
-sh -n package/base-files/files/etc/init.d/rootfs-expand
-```
+**Status: implementation included; hardware behavior unverified.**
 
-The final rebuilt rootfs contained the service at:
+Do not mark this feature complete until a test on the target board confirms:
+- The service identifies the correct boot disk and root partition.
+- The partition grows to the intended end of the SD card.
+- EXT4 grows successfully after reboot.
+- The resulting root filesystem reports the expected capacity.
+- The completion marker prevents repeated resizing.
 
-```
-build_dir/target-aarch64_cortex-a53_musl/root-sunxi/etc/init.d/rootfs-expand
-build_dir/target-aarch64_cortex-a53_musl/linux-sunxi_cortexa53/base-files/ipkg-aarch64_cortex-a53/base-files/etc/init.d/rootfs-expand
-build_dir/target-aarch64_cortex-a53_musl/linux-sunxi_cortexa53/base-files/.pkgdir/base-files/etc/init.d/rootfs-expand
-```
+## Suggested on-device evidence
 
-The actual service script has not yet been committed to this GitHub repository. It must be copied verbatim from the working checkout.
-
-## On-device verification
-
-After boot, collect:
+When the board is available, collect:
 
 ```sh
 lsblk -f
 cat /proc/partitions
 df -hT
 block info
-logread | grep -iE 'rootfs-expand|resize|parted'
+logread | grep -iE 'rootfs-expand|resize2fs|parted'
 ```
 
-Compare the root partition size before and after expansion, and verify the filesystem reports the expected larger capacity. Preserve the exact SD-card capacity and partition table in the test record.
+If `lsblk` is unavailable, `cat /proc/partitions` remains a useful fallback. Preserve the SD-card capacity, partition table and complete relevant log output in the test record.
 
-## Important caution
+## Safety
 
-Partition resizing is destructive if the wrong disk or partition is selected. Review the actual service script carefully before running it manually. Keep a backup of important SD-card data.
+Partition resizing can damage data if the wrong disk or partition is selected. Review the service against the actual board's partition layout before running it manually. Keep a backup of important SD-card data.
