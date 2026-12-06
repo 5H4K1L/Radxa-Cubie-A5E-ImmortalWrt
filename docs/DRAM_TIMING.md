@@ -1,10 +1,10 @@
-# Radxa Cubie A5E — 1 GB DRAM timing fix
+# Radxa Cubie A5E — 1 GB DRAM timing
 
-## Purpose
+## Purpose and reported test status
 
-This document preserves the final DRAM timing values supplied by the developer for the Radxa Cubie A5E 1 GB board. The developer explicitly reported that these four timing values had booted the board during testing and requested that the A5E DRAM timing patch be updated to use them.
+This document records the final DRAM timing values supplied by the developer for the Radxa Cubie A5E 1 GB board. The developer reported that these values booted the board during testing.
 
-## Final boot-tested values
+## Final reported boot-tested values
 
 | Parameter | Value |
 |---|---:|
@@ -13,62 +13,48 @@ This document preserves the final DRAM timing values supplied by the developer f
 | TPR11 | `0xe6e6e2e3` |
 | TPR12 | `0x38383031` |
 
-These values are board-specific project data. Do not assume they are suitable for other RAM capacities, memory chips, board revisions or Cubie models.
+These values are board-specific project data. Do not assume they are suitable for another RAM capacity, memory chip, board revision or Cubie model.
 
-## Patch location
+## Archived patch
 
-The patch edited during the work was:
+The exact patch is committed at:
+
+```
+patches/uboot/010-06-configs-radxa-cubie-a5e-use-1gb-dram.patch
+```
+
+Its original local source-tree path was:
 
 ```
 package/boot/uboot-sunxi/patches/010-06-configs-radxa-cubie-a5e-use-1gb-dram.patch
 ```
 
-The developer reported removing the old TPR2 entry and replacing the previous TPR6, TPR10, TPR11 and TPR12 values with the four values above.
+The patch changes the four TPR values in `configs/radxa-cubie-a5e_defconfig`. It also preserves the surrounding values shown in the patch, including TPR0, TPR1, ODT and board configuration options.
 
-**Important:** This repository currently records the patch path and final values, but does not yet contain the actual patch file. Copy the exact patch from the working source checkout into this repository. Do not recreate the patch by guessing surrounding U-Boot context.
+## Other U-Boot changes in this repository
 
-## Other U-Boot configuration details observed
+- `patches/uboot/010-05-configs-radxa-cubie-a5e-enable-the-gmac1-controller.patch`
+- `patches/uboot/011-02-arm64-dts-allwinner-a527-cubie-a5e-enable-second-ethernet.patch`
 
-The board configuration was reported to enable:
+See [BUILD_PROVENANCE.md](BUILD_PROVENANCE.md) for the source commit and build context.
 
-- `CONFIG_MACH_SUN55I_A523`
-- `CONFIG_MMC_SUNXI_SLOT_EXTRA=2`
-- `CONFIG_R_I2C_ENABLE=y`
+## Build evidence
 
-Additional values observed in the patch discussion:
+The developer reported that:
+- The generated U-Boot configuration contained the four final values.
+- `make package/boot/uboot-sunxi/compile V=s -j2` completed.
+- The final firmware booted on the target board.
 
-- TPR0 = `0x80808080`
-- TPR1 = `0x06060606`
-- ODT = `0x84848484`
+The report of successful board boot is not equivalent to a full DRAM stress or memory-integrity test. No complete memory-test report is archived here.
 
-The exact meaning and hardware relationship of each register value should be checked against the relevant U-Boot DRAM initialization source before changing them.
+## Safe reproduction checklist
 
-## Build evidence recorded
-
-A U-Boot package build completed successfully:
-
-```sh
-make package/boot/uboot-sunxi/compile V=s -j2
-```
-
-Observed build artifacts included:
-- `u-boot-sunxi-with-spl.bin`
-- `u-boot-sunxi-with-spl.fit.itb`
-- `u-boot.bin`
-- SPL binary
-
-The final December 6 work notes recorded successful U-Boot compilation and confirmed the four values in the generated U-Boot `.config`. Artifact sizes varied between build runs, so they are not treated as fixed requirements.
-
-## Reproduction checklist
-
-1. Obtain the exact project U-Boot patch from the source checkout.
-2. Confirm it applies cleanly to the recorded U-Boot source revision.
-3. Inspect the resulting board configuration and generated DRAM configuration.
+1. Check out the recorded ImmortalWrt source revision.
+2. Confirm the U-Boot patch applies cleanly to that source.
+3. Inspect the resulting board defconfig and generated configuration.
 4. Build the U-Boot package.
-5. Verify the generated configuration contains all four final values.
-6. Test boot on the actual 1 GB Cubie A5E hardware.
-7. Record serial console output, board revision and memory test results.
+5. Verify all four values in the generated configuration.
+6. Test on the actual 1 GB Cubie A5E and retain serial logs.
+7. If possible, run a memory test and record its method and result.
 
-## Safety
-
-Incorrect DRAM timings can prevent a board from booting or cause unstable memory operation. Keep a known-good bootloader and recovery method. Never copy these values blindly to a different RAM configuration.
+Incorrect DRAM timings can prevent boot or cause unstable memory operation. Keep a known-good bootloader and recovery method. Never apply these values blindly to a different hardware variant.
