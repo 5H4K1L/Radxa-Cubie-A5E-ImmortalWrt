@@ -1,0 +1,4 @@
+# add your custom package feeds here
+#
+# http://www.example.com/path/to/files/packages.adb
+https://downloads.immortalwrt.org/snapshots/packages/aarch64_cortex-a53/packages/packages.adb
