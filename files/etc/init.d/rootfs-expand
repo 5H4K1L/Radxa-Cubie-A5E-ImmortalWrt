@@ -1,0 +1,64 @@
+#!/bin/sh /etc/rc.common
+
+START=99
+
+start() {
+    local pending="/etc/.rootfs-expand-pending"
+    local done="/etc/.rootfs-expand-done"
+    local root_source root_real root_fstype
+    local diskdev rootpart disk rootdev part_real
+
+    [ -e "$done" ] && return 0
+
+    . /lib/upgrade/common.sh
+
+    if ! export_bootdevice; then
+        logger -t rootfs-expand "Cannot identify boot disk; skipping"
+        return 1
+    fi
+
+    if ! export_partdevice diskdev 0 ||
+       ! export_partdevice rootpart 2; then
+        logger -t rootfs-expand "Cannot identify disk or root partition 2"
+        return 1
+    fi
+
+    disk="/dev/$diskdev"
+    rootdev="/dev/$rootpart"
+
+    root_source="$(awk '$2 == "/" {print $1; exit}' /proc/mounts)"
+    root_fstype="$(awk '$2 == "/" {print $3; exit}' /proc/mounts)"
+    root_real="$(readlink -f "$root_source" 2>/dev/null)"
+    part_real="$(readlink -f "$rootdev" 2>/dev/null)"
+
+    if [ "$root_fstype" != "ext4" ] ||
+       [ -z "$root_real" ] ||
+       [ "$root_real" != "$part_real" ] ||
+       [ ! -b "$disk" ] || [ ! -b "$rootdev" ]; then
+        logger -t rootfs-expand "Root device verification failed; no changes made"
+        return 1
+    fi
+
+    if [ -e "$pending" ]; then
+        if resize2fs "$rootdev"; then
+            touch "$done"
+            rm -f "$pending"
+            sync
+            logger -t rootfs-expand "EXT4 root expansion completed"
+        else
+            logger -t rootfs-expand "resize2fs failed; will retry next boot"
+            return 1
+        fi
+        return 0
+    fi
+
+    if parted -s "$disk" resizepart 2 100%; then
+        touch "$pending"
+        sync
+        logger -t rootfs-expand "Partition expanded; rebooting for filesystem resize"
+        reboot
+    else
+        logger -t rootfs-expand "Partition expansion failed"
+        return 1
+    fi
+}
