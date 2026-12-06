@@ -2,60 +2,57 @@
 
 ## Hardware and driver
 
-The project uses the onboard AIC8800D80 Wi-Fi device connected over SDIO. The build configuration and final manifest showed these packages:
+The project uses the onboard AIC8800D80 Wi-Fi device connected over SDIO/MMC1. The December 6, 2026 build manifest listed:
 
-- `kmod-aic8800-sdio`
-- `aic8800-sdio-firmware`
-- `wpad-openssl`
-
-The final manifest from the December 6, 2026 build listed:
 - `aic8800-sdio-firmware - 2026.03.10~89f865b8-r5`
 - `kmod-aic8800-sdio - 6.18.60.2026.03.10~89f865b8-r5`
 - `wpad-openssl - 2026.08.07~831364bf-r7`
 
 These are observed package versions from that build and may change with feed updates.
 
-## Device-tree change
+## Device-tree patch
 
-A board-specific patch was referenced during development:
+The patch is archived at:
+
+```
+patches/linux/701-Add-wifi-mmc1-to-Radxa-Cubie-A5E.patch
+```
+
+Its original local source-tree path was:
 
 ```
 target/linux/sunxi/patches-6.18/701-Add-wifi-mmc1-to-Radxa-Cubie-A5E.patch
 ```
 
-The patch is intended to add/configure the Wi-Fi SDIO connection on MMC1. The actual patch file must be copied from the working checkout into this repository before this documentation can be considered a complete source record.
+The patch adds the Wi-Fi regulator and MMC1 SDIO node, including the board-specific PL7 enable GPIO and a 35 MHz maximum SDIO frequency. Inspect the patch itself before changing hardware properties; do not infer compatibility with another board revision.
 
-Do not infer GPIO polarity, regulator names, pin assignments or clock settings from the patch filename. Read and document the actual patch.
+## Default access point
 
-## Access point defaults
-
-A Wi-Fi setup script was present in the final build root filesystem:
-
-```
-/etc/uci-defaults/99-wireless-ap
-```
-
-The source checkout also contained:
+The setup script is archived at:
 
 ```
 files/etc/uci-defaults/99-wireless-ap
 ```
 
-Earlier project notes recorded the intended AP:
+It configures:
 - SSID: `ImmortalWrt`
-- Password: `12345678`
+- WPA2-PSK encryption (`psk2`)
+- Key: `12345678`
+- Radio band: 2.4 GHz
+- Channel: automatic
+- HT mode: HT20
 
-Confirm these values against the actual script before treating them as the final release defaults. The complete script must be committed from the source tree.
+**Security note:** the committed script contains a simple default password. Change it before deploying the image in an environment where unauthorized access is a concern.
 
 ## Validation history
 
-During troubleshooting, the developer initially reported that the SSID was not visible. The subsequent correction from the developer was explicit: the rebuilt firmware booted and Wi-Fi worked fine. Therefore the final reported state is **Wi-Fi working**.
+The developer initially reported an SSID visibility problem during troubleshooting, then explicitly corrected the report: the rebuilt firmware booted and Wi-Fi worked. The final reported state is therefore **Wi-Fi working on the tested board**.
 
-The build manifest proves the packages were included; it does not prove the radio initialized. The developer's on-device confirmation is the evidence for working Wi-Fi.
+Package presence alone is not proof of radio operation; the developer's on-device confirmation is the evidence recorded here.
 
 ## Debugging commands
 
-Run these on the board's local shell or over SSH when available:
+Run on the board's local shell or over SSH:
 
 ```sh
 iw dev
@@ -71,15 +68,5 @@ Useful checks:
 2. Confirm the AIC8800 driver loads.
 3. Confirm firmware files are found.
 4. Confirm a wireless PHY and interface are created.
-5. Confirm the AP interface is enabled and hostapd/wpad starts.
+5. Confirm the AP interface is enabled and clients can connect.
 6. Check regulatory domain and channel support.
-
-## Required source files to publish
-
-- Exact device-tree patch.
-- Exact `99-wireless-ap` script.
-- Relevant kernel config fragment.
-- Relevant package selection config.
-- Any firmware packaging or board-specific driver patches.
-
-Do not substitute a generic AIC8800 configuration for the actual board patch.
