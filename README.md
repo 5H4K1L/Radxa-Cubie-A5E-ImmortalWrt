@@ -1,62 +1,64 @@
 # Radxa Cubie A5E — ImmortalWrt
 
-A hardware-focused ImmortalWrt build project for the **Radxa Cubie A5E (1 GB RAM)**.
+A hardware-focused ImmortalWrt build project for the **Radxa Cubie A5E (1 GB RAM)**. This repository preserves the board-specific patches, configuration, build records and development notes for the December 6, 2026 build.
 
-The purpose of this repository is to preserve the board bring-up work, explain every board-specific change, and make the build understandable and reproducible by humans and AI coding agents.
-
-> **Documentation status:** This repository is being populated from the development history and verified build notes. The documentation records confirmed results separately from items that still need source-level verification. It is not yet a complete mirror of the local ImmortalWrt source checkout.
+> **Scope:** This is a project record and patch/configuration archive, not a complete mirror of the ImmortalWrt source tree. A clean-room rebuild from this repository has not yet been demonstrated.
 
 ## Project status
 
-The developer has successfully built and booted a custom ImmortalWrt image on the Radxa Cubie A5E 1 GB board. Ethernet and the onboard Wi-Fi access point were subsequently confirmed working on the final rebuilt image.
+The developer built and booted a custom image on the Radxa Cubie A5E 1 GB board and confirmed Ethernet and onboard Wi-Fi operation.
 
-Known build target:
-- OpenWrt/ImmortalWrt target: `sunxi/cortexa53`
+- Target: `sunxi/cortexa53`
 - Device profile: `radxa_cubie-a5e`
-- Kernel build observed: Linux `6.18.60`
+- Main source commit: `73bc086a62f951d96e5d7404f04c4d73e141cad2`
+- Kernel observed: `6.18.60`
 - U-Boot source version observed: `2026.04`
-- Build host: Ubuntu under WSL
-- Local build directory used: `~/immortalwrt-build/immortalwrt`
-- AArch64 musl toolchain observed: GCC `14.4.0`
+- AArch64 musl GCC observed: `14.4.0`
+- Build host: Ubuntu under WSL; approximately 2 GB RAM
+- Full build command selected: `make -j4`
 
-## Documentation map
+## Repository contents
 
-| Document | Purpose |
-|---|---|
-| [Build guide](docs/BUILD_GUIDE.md) | Environment, configuration, build and verification |
-| [DRAM timing fix](docs/DRAM_TIMING.md) | Boot-tested 1 GB DRAM timing values and U-Boot patch location |
-| [Wi-Fi](docs/WIFI.md) | AIC8800D80 SDIO driver, firmware, device tree and AP |
-| [Storage expansion](docs/STORAGE_EXPANSION.md) | 1 GB EXT4 root partition and automatic expansion work |
-| [Development history](docs/DEVELOPMENT_HISTORY.md) | Chronological work record and known outcomes |
-| [AI handoff](docs/AI_HANDOFF.md) | Instructions for an AI agent continuing this project |
+- `configs/cubie-a5e-build.config` — complete saved build configuration (`.config`)
+- `configs/customfeeds.list` — custom APK repository entry
+- `patches/uboot/` — 1 GB DRAM, GMAC1 and second-Ethernet U-Boot patches
+- `patches/linux/` — AIC8800D80 Wi-Fi SDIO device-tree patch
+- `files/etc/uci-defaults/99-wireless-ap` — default Wi-Fi AP setup
+- `files/etc/init.d/rootfs-expand` and `files/etc/rc.d/S99rootfs-expand` — root expansion service and startup symlink
+- `build/2026-12-06/` — manifest, checksums and generated build metadata
+- `docs/` — build, hardware, provenance and handoff documentation
 
-## Important final DRAM values
+## Important DRAM values
 
-The four final DRAM timing values supplied by the developer and reported boot-tested on this board are:
+The developer reported these values as boot-tested on the 1 GB board:
 
 - TPR6 = `0x3a000000`
 - TPR10 = `0x882f3333`
 - TPR11 = `0xe6e6e2e3`
 - TPR12 = `0x38383031`
 
-See [DRAM_TIMING.md](docs/DRAM_TIMING.md) for the exact patch path and related configuration notes.
+See [DRAM timing](docs/DRAM_TIMING.md). Do not apply them to other board or RAM variants without testing.
 
-## Build output
+## December 6, 2026 build
 
-The final image observed in the successful December 6, 2026 build was:
+Version string: `r0-73bc086`.
 
-`bin/targets/sunxi/cortexa53/immortalwrt-sunxi-cortexa53-radxa_cubie-a5e-ext4-sdcard.img.gz`
+The SD-card image, initramfs image, manifest, build configuration, feed metadata, version and SHA-256 list were generated. The developer reported that `sha256sum -c sha256sums` passed locally. The image was booted and Ethernet/Wi-Fi were confirmed working.
 
-The corresponding initramfs image and manifest were also generated. SHA-256 verification using the generated `sha256sums` file passed for all listed artifacts.
+The image binaries themselves are not stored in this repository. The checksum list is preserved as build metadata; without the binaries, GitHub cannot independently re-check those image hashes.
 
-The image was flashed and booted. The developer confirmed Ethernet and Wi-Fi operation. Automatic storage expansion still requires explicit on-device verification; inclusion of the service and utilities alone is not proof that expansion completed correctly.
+Automatic root filesystem expansion is included in the build sources, but **has not been verified on the physical board**.
 
-## Reproducibility and source completeness
+## Documentation
 
-The original local source checkout contains board-specific patches and configuration. Those complete source files are not available to this GitHub publishing session. Therefore this first documentation commit does **not** claim to contain every source-code change or the complete ImmortalWrt source tree.
-
-To make this repository fully reproducible, publish the actual modified source files and patches from the WSL checkout. Do not replace missing source with guessed or reconstructed code. See [AI_HANDOFF.md](docs/AI_HANDOFF.md).
+- [Build guide](docs/BUILD_GUIDE.md)
+- [Build provenance](docs/BUILD_PROVENANCE.md)
+- [DRAM timing](docs/DRAM_TIMING.md)
+- [Wi-Fi](docs/WIFI.md)
+- [Storage expansion](docs/STORAGE_EXPANSION.md)
+- [Development history](docs/DEVELOPMENT_HISTORY.md)
+- [AI handoff](docs/AI_HANDOFF.md)
 
 ## License
 
-ImmortalWrt and upstream components retain their respective licenses. Add a project-level license only after deciding the license for original project documentation and modifications.
+ImmortalWrt and upstream components retain their respective licenses. A project-level license for original documentation and modifications has not yet been selected.
