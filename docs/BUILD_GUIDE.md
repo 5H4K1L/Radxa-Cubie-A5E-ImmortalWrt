@@ -1,145 +1,121 @@
 # Build guide — Radxa Cubie A5E
 
-This guide records the build environment and workflow observed during the project. Commands are intended for an Ubuntu/WSL shell.
+This guide records the December 6, 2026 build workflow and the information preserved in this repository. Commands are for the Ubuntu/WSL shell used by the developer.
 
-## 1. Hardware target
+## 1. Target and build host
 
-- Board: Radxa Cubie A5E
-- RAM variant: 1 GB
-- Architecture: 64-bit ARM
-- ImmortalWrt target: `sunxi/cortexa53`
+- Board: Radxa Cubie A5E, 1 GB RAM
+- Target: `sunxi/cortexa53`
 - Device profile: `radxa_cubie-a5e`
-
-Do not use instructions for a different Cubie board or RAM variant without checking its device tree, DRAM configuration and boot chain.
-
-## 2. Build host observed
-
-- Windows host with Ubuntu running under WSL
-- Source directory: `~/immortalwrt-build/immortalwrt`
-- AArch64 musl toolchain directory observed:
-  `staging_dir/toolchain-aarch64_cortex-a53_gcc-14.4.0_musl/`
-- GCC version observed: `14.4.0`
+- Source directory used: `~/immortalwrt-build/immortalwrt`
+- Main source commit: `73bc086a62f951d96e5d7404f04c4d73e141cad2`
+- Kernel observed: `6.18.60`
 - U-Boot source version observed: `2026.04`
-- Linux kernel version observed in package build: `6.18.60`
+- Toolchain observed: AArch64 musl GCC `14.4.0`
+- Host: Windows with Ubuntu under WSL; approximately 2 GB RAM
 
-The exact Ubuntu release and complete host dependency list were not preserved in the available build notes. Record them from the actual build machine before claiming a clean-room reproduction.
+The exact Ubuntu release and complete host dependency list were not recorded. Do not claim a clean-room reproduction until those are documented and a fresh build is performed.
 
-## 3. Prepare the source tree
+## 2. Repository contents
 
-The developer's existing checkout was at:
+This GitHub repository archives the project configuration and known board-specific source changes. It is not a complete ImmortalWrt source mirror.
 
-```sh
-cd ~/immortalwrt-build/immortalwrt
+- Complete saved configuration: `configs/cubie-a5e-build.config`
+- Custom APK repository list: `configs/customfeeds.list`
+- U-Boot patches: `patches/uboot/`
+- Linux Wi-Fi device-tree patch: `patches/linux/`
+- AP setup: `files/etc/uci-defaults/99-wireless-ap`
+- Root expansion service: `files/etc/init.d/rootfs-expand`
+- Startup symlink: `files/etc/rc.d/S99rootfs-expand`
+
+The local source-tree paths from which these files were taken are documented in [BUILD_PROVENANCE.md](BUILD_PROVENANCE.md).
+
+## 3. Source and feeds
+
+The recorded main source is `https://github.com/immortalwrt/immortalwrt.git` at:
+
+```
+73bc086a62f951d96e5d7404f04c4d73e141cad2
 ```
 
-Before building, preserve the exact source revision and local modifications:
+The captured feed metadata records exact revisions for:
+- packages: `7a34fbb3596b47fd6d6438263f2d3d578c8f5c7c`
+- luci: `6839c87b4da0e8274ab6c0948e688c26447c1547`
+
+Routing, telephony and video were listed in `feeds.conf.default`, but their resolved revisions were not captured. The captured checkout listing showed only `feeds/packages` and `feeds/luci` directories. Do not assume the other feeds were checked out or used.
+
+## 4. Configure and build
+
+Use the archived configuration as the reference configuration. A build environment should check out the exact source commit, initialize feeds at the recorded revisions where possible, restore the configuration and apply the archived board-specific changes. Feed initialization and patch application must be validated against the exact source tree; this repository does not provide an automated build wrapper yet.
+
+The developer selected four parallel jobs for the full build:
 
 ```sh
-git rev-parse HEAD
-git status --short
-git diff --binary > ../cubie-a5e-local-changes.patch
+make -j4
 ```
 
-Also record feed revisions:
+A U-Boot package compile was also observed to complete with:
 
 ```sh
-./scripts/feeds list
+make package/boot/uboot-sunxi/compile V=s -j2
 ```
 
-Do not discard local changes or reset the tree during board-specific work.
+On a host with approximately 2 GB RAM, reduce parallelism if memory pressure or compiler termination occurs. The selected `-j4` setting is a recorded choice, not a guarantee of safe memory use in every environment.
 
-## 4. Configure the target
+## 5. Expected output and checksum verification
 
-The observed output directory was:
+Observed output directory:
 
 ```
 bin/targets/sunxi/cortexa53/
 ```
 
-The generated device-specific artifacts included:
+Key artifacts:
 
 ```
 immortalwrt-sunxi-cortexa53-radxa_cubie-a5e-ext4-sdcard.img.gz
 immortalwrt-sunxi-cortexa53-radxa_cubie-a5e-initramfs-kernel.bin
 immortalwrt-sunxi-cortexa53-radxa_cubie-a5e.manifest
 sha256sums
+config.buildinfo
+feeds.buildinfo
+version.buildinfo
 ```
 
-The exact complete `.config` must be committed to this repository from the working checkout. Do not regenerate it from memory.
-
-## 5. Build
-
-The developer chose a four-job build because the build machine has a 2 GB RAM constraint:
+Verify locally:
 
 ```sh
-make -j4
-```
-
-This is the chosen command, not a guarantee that every package build will stay below 2 GB RAM. If the system starts swapping heavily or the compiler is killed, reduce parallelism (for example, `make -j2`).
-
-A separate U-Boot package compile was observed to complete with:
-
-```sh
-make package/boot/uboot-sunxi/compile V=s -j2
-```
-
-## 6. Verify build artifacts
-
-```sh
-cd ~/immortalwrt-build/immortalwrt
-
-ls -lh bin/targets/sunxi/cortexa53/
-
-cd bin/targets/sunxi/cortexa53
+cd ~/immortalwrt-build/immortalwrt/bin/targets/sunxi/cortexa53
 sha256sum -c sha256sums
 ```
 
-On the final December 6, 2026 rebuild, all entries in `sha256sums` reported `OK`.
+The developer reported that all entries passed for the December 6 build. The corresponding image binaries are not archived in this GitHub repository, so the stored checksum list cannot be independently checked against those binaries here.
 
-The final image was approximately 36 MiB compressed; the initramfs kernel image approximately 25 MiB. File sizes are observations from that build, not fixed expected sizes.
+## 6. First-boot validation
 
-## 7. Verify custom rootfs expansion service
-
-The final build contained the service at these build paths:
-
-```
-build_dir/target-aarch64_cortex-a53_musl/root-sunxi/etc/init.d/rootfs-expand
-build_dir/target-aarch64_cortex-a53_musl/linux-sunxi_cortexa53/base-files/ipkg-aarch64_cortex-a53/base-files/etc/init.d/rootfs-expand
-build_dir/target-aarch64_cortex-a53_musl/linux-sunxi_cortexa53/base-files/.pkgdir/base-files/etc/init.d/rootfs-expand
-```
-
-The source was installed into:
-
-```
-package/base-files/files/etc/init.d/rootfs-expand
-package/base-files/files/etc/rc.d/S99rootfs-expand
-```
-
-The startup symlink points to `../init.d/rootfs-expand`. Shell syntax was checked with `sh -n`.
-
-The actual script must be committed from the source checkout. This guide intentionally does not invent its contents.
-
-## 8. Flash and first boot
-
-Use the generated `*-ext4-sdcard.img.gz` image for the SD-card installation workflow. Verify the checksum before flashing. Select the correct physical SD card carefully; writing an image destroys existing data on the selected card.
-
-After boot, verify:
+After flashing the correct SD-card image, verify separately:
 - Board boots reliably.
-- Ethernet link and IP connectivity work.
-- Wi-Fi access point is visible and clients can connect.
-- Root filesystem size and partition layout are correct.
-- Automatic root expansion actually occurred.
+- Ethernet interfaces link and pass traffic.
+- Wi-Fi radio initializes and the AP is usable by a client.
+- Root partition and filesystem sizes match expectations.
+- Automatic root expansion actually completes.
 
-A successful boot and valid checksum do not by themselves prove every hardware feature works.
+Boot success and package presence do not prove all of these behaviors. Root expansion remains unverified on the physical board.
 
-## 9. What must still be added for a clean-room build
+## 7. Reproducibility status and remaining work
 
-- Exact upstream repository URL and commit SHA.
-- Exact feeds and feed revisions.
-- Complete `.config`.
-- All custom U-Boot, kernel and device-tree patches.
-- Actual Wi-Fi default configuration script.
-- Actual rootfs expansion script.
-- Exact package selection diff.
-- Host dependency installation command and tested Ubuntu release.
-- A fresh build log from a clean checkout.
+Already archived:
+- Complete saved `.config`
+- Main source commit and captured feed revisions
+- Board-specific U-Boot and Linux patches
+- AP and root-expansion scripts plus startup symlink
+- Manifest, checksums and build metadata
+
+Still needed for a demonstrated reproducible build:
+- Exact resolved revisions for any additional feeds actually used
+- Exact host OS release and dependency list
+- A clean-checkout build procedure/script
+- A fresh build log and artifact comparison
+- On-device storage expansion test record
+
+Do not fill missing provenance with estimates or reconstructed source.
