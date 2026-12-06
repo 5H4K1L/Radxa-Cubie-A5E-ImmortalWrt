@@ -129,6 +129,7 @@ libpcap1 - 1.10.7-r1
 libpcre2 - 10.49-r2
 libpopt0 - 1.19-r1
 libpthread - 1.2.6-r5
+libreadline8 - 8.3-r1
 librt - 1.2.6-r5
 libsmartcols1 - 2.42.2-r1
 libss2 - 1.47.4-r1
@@ -178,6 +179,7 @@ ppp-mod-pppoe - 2.5.5-r1
 procd - 2026.11.03~fb611687-r3
 procd-seccomp - 2026.11.03~fb611687-r3
 procd-ujail - 2026.11.03~fb611687-r3
+resize2fs - 1.47.4-r1
 rpcd - 2026.10.28~469d7852-r1
 rpcd-mod-file - 2026.10.28~469d7852-r1
 rpcd-mod-iwinfo - 2026.10.28~469d7852-r1
