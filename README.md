@@ -74,6 +74,11 @@ Known limits of this chip/driver: **80 MHz is the maximum channel width**
 (no 160 MHz), only the 5 GHz radio works, and multiple SSIDs (VAP) on it
 do not. One SSID, done well.
 
+> Build note: current ImmortalWrt master mac80211 (backports 7.2, subsys
+> patch 606) changed the cfg80211 key API, so the build injects
+> `patches/aic8800/091-fix-key-type-enum.patch` into the in-tree aic8800
+> package. Without it the driver fails to compile.
+
 ## Download & flash
 
 1. Grab `immortalwrt-sunxi-cortexa53-radxa_cubie-a5e-ext4-sdcard.img.gz`
