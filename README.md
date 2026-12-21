@@ -112,7 +112,7 @@ First boot configures the board as a main router:
 > up. DHCP also hands out `1.1.1.1` / `8.8.8.8` as fallback DNS, so
 > name resolution still works if AdGuard is stopped (some clients may
 > use the fallback directly and bypass filtering). No AdGuard admin
-> user is baked in — open `http://192.168.11.1:3000` after flashing
+> user is baked in — open `http://192.168.11.1:1234` after flashing
 > and set an admin username/password right away.
 
 > ⚠️ **First-boot checklist:** set a root password, set a Wi-Fi password,
