@@ -86,8 +86,7 @@ do not. One SSID, done well.
    and verify it against the published SHA256.
 2. Write it to a microSD card (e.g. with balenaEtcher, Rufus or `dd`).
 3. Boot the board, then restore your config backup — personal settings
-   (PPPoE credentials, root/Wi-Fi passwords, Tailscale identity, AdGuard
-   config, tunnel token) are **never** baked into the image.
+   (PPPoE credentials, root/Wi-Fi passwords, Tailscale identity, tunnel token) are **never** baked into the image.
 4. Optional: resize the rootfs partition to fill the card
    (`parted` + `resize2fs` are included).
 
@@ -102,9 +101,19 @@ First boot configures the board as a main router:
 | WAN | `eth1` | DHCP client (switch to PPPoE in LuCI if your ISP needs it) |
 | LAN | `eth0` (`br-lan`) | `192.168.11.1/24`, DHCP with gateway/DNS = router |
 | Wi-Fi | `radio0` | AP on `br-lan`, SSID `ImmortalWrt`, 5 GHz VHT80 ch 149 |
-| DNS | — | AdGuard Home on `53`, dnsmasq moved to `5353` |
+| DNS | — | AdGuard Home pre-configured on `53` (plain upstream `1.1.1.1`/`8.8.8.8`), dnsmasq on `5353`, DHCP fallback DNS `1.1.1.1`/`8.8.8.8` |
 | IPv6 | LAN | RA/DHCPv6 off by default |
 | Tailscale | `tailscale0` | Device-based firewall zone, ready after `tailscale up` |
+
+> **DNS works out of the box:** AdGuard Home ships pre-configured
+> (DNS on `53`, plain upstream `1.1.1.1` / `8.8.8.8`, dnsmasq on
+> `5353` for DHCP/`.lan`) — no setup wizard on first boot, so a second
+> router or LAN client gets working internet as soon as PPPoE/WAN is
+> up. DHCP also hands out `1.1.1.1` / `8.8.8.8` as fallback DNS, so
+> name resolution still works if AdGuard is stopped (some clients may
+> use the fallback directly and bypass filtering). No AdGuard admin
+> user is baked in — open `http://192.168.11.1:3000` after flashing
+> and set an admin username/password right away.
 
 > ⚠️ **First-boot checklist:** set a root password, set a Wi-Fi password,
 > and review the WAN-side SSH/LuCI allow rules
