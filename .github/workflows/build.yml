@@ -85,7 +85,7 @@ jobs:
                    'CONFIG_PACKAGE_luci-app-package-manager=y' \
                    'CONFIG_PACKAGE_luci-app-statistics=y' \
                    'CONFIG_PACKAGE_luci-app-ttyd=y' \
-                   'CONFIG_PACKAGE_dnsmasq=y' \
+                   'CONFIG_PACKAGE_dnsmasq-full=y' \
                    'CONFIG_PACKAGE_firewall4=y' \
                    'CONFIG_PACKAGE_ppp-mod-pppoe=y' \
                    'CONFIG_PACKAGE_tailscale=y' \
@@ -217,7 +217,7 @@ jobs:
                      ethtool wget-ssl openssh-sftp-server luci-app-statistics \
                      luci-app-ttyd nano htop btop openssl-util usbutils \
                      collectd rrdtool1 block-mount e2fsprogs resize2fs \
-                     parted losetup dnsmasq firewall4 ppp-mod-pppoe \
+                     parted losetup dnsmasq-full firewall4 ppp-mod-pppoe \
                      luci-app-vnstat2 vnstat2 luci-app-nlbwmon nlbwmon \
                      luci-app-watchcat watchcat bind-dig mtr-nojson tmux \
                      kmod-tcp-bbr \
