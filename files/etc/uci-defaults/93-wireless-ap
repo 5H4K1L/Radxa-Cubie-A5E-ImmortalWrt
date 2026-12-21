@@ -1,0 +1,11 @@
+#!/bin/sh
+# Onboard AIC8800 Wi-Fi AP on by default (5GHz, VHT80 max, ch149).
+# SSID kept as ImmortalWrt (owner's settled name). Set a WPA2/WPA3
+# password in LuCI > Network > Wireless after first boot.
+uci set wireless.radio0.disabled='0' 2>/dev/null
+uci set wireless.radio0.channel='149' 2>/dev/null
+uci set wireless.radio0.htmode='VHT80' 2>/dev/null
+uci set wireless.default_radio0.ssid='ImmortalWrt' 2>/dev/null
+uci set wireless.default_radio0.disabled='0' 2>/dev/null
+uci commit wireless 2>/dev/null
+exit 0
