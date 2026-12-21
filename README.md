@@ -195,6 +195,5 @@ variant, shared as-is.
 
 <div align="center">
 
-*No name. No face. Just commits.*
 
 </div>
