@@ -8,6 +8,7 @@ on:
       - 'configs/cubie-a5e.config'
       - 'patches/uboot/**'
       - 'patches/kernel/**'
+      - 'patches/aic8800/**'
       - 'files/**'
 
 permissions:
@@ -59,6 +60,22 @@ jobs:
              openwrt/package/boot/uboot-sunxi/patches/999-cubie-a5e-1gb-dram.patch
           grep -E 'TPR(6|10|11|12)' \
             openwrt/package/boot/uboot-sunxi/patches/999-cubie-a5e-1gb-dram.patch
+
+      - name: Patch aic8800 for mac80211 CIP key-type API
+        run: |
+          # ImmortalWrt master mac80211 (backports 7.2) carries subsys
+          # patch 606 (CIP API), which changes cfg80211 add_key/get_key/
+          # del_key from "bool pairwise" to "enum nl80211_key_type type".
+          # The in-tree aic8800 package (patches 010-080) predates that,
+          # so it fails with incompatible-pointer-types. Drop our 091
+          # patch into the package; it applies after 080 at build time.
+          # Compile-tested on instabox with the ImmortalWrt SDK against
+          # master 78eb1c4 before this was added.
+          ls openwrt/package/kernel/aic8800/patches/
+          cp patches/aic8800/091-fix-key-type-enum.patch \
+             openwrt/package/kernel/aic8800/patches/091-fix-key-type-enum.patch
+          grep -c 'enum nl80211_key_type type' \
+            openwrt/package/kernel/aic8800/patches/091-fix-key-type-enum.patch
 
       - name: Feeds and config
         run: |
