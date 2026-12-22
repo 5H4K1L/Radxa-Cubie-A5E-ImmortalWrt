@@ -56,7 +56,7 @@ No post-flash package hunting.
 |---|---|
 | SoC | Allwinner A527, octa-core Cortex-A55 |
 | RAM | **1 GB** (custom DRAM timing, see below) |
-| Storage | microSD — ext4 image, 512 MB rootfs (resizable) |
+| Storage | microSD — ext4 + squashfs images, 512 MB rootfs partition |
 | Ethernet | 2 × Gigabit (`eth0` LAN, `eth1` WAN) |
 | Wi-Fi | AIC8800 — 5 GHz only, VHT80 (80 MHz max, no 160 MHz) |
 
@@ -79,18 +79,45 @@ do not. One SSID, done well.
 > `patches/aic8800/091-fix-key-type-enum.patch` into the in-tree aic8800
 > package. Without it the driver fails to compile.
 
-## Download & flash
+## Download, flash & update
 
-1. Grab `immortalwrt-sunxi-cortexa53-radxa_cubie-a5e-ext4-sdcard.img.gz`
-   from the [**latest release**](https://github.com/5H4K1L/Radxa-Cubie-A5E-ImmortalWrt/releases/latest)
+Two images are built (sunxi has no separate `*-sysupgrade` file — the
+sdcard image itself is what sysupgrade flashes):
+
+| Image | Use |
+|---|---|
+| `immortalwrt-sunxi-cortexa53-radxa_cubie-a5e-ext4-sdcard.img.gz` | **First install / recovery** — write to microSD |
+| `immortalwrt-sunxi-cortexa53-radxa_cubie-a5e-squashfs-sdcard.img.gz` | **Update** — LuCI *System → Backup / Flash Firmware*, keep settings |
+
+**First install**
+
+1. Grab the ext4 image from the
+   [**latest release**](https://github.com/5H4K1L/Radxa-Cubie-A5E-ImmortalWrt/releases/latest)
    and verify it against the published SHA256.
 2. Write it to a microSD card (e.g. with balenaEtcher, Rufus or `dd`).
 3. Boot the board, then restore your config backup — personal settings
    (PPPoE credentials, root/Wi-Fi passwords, Tailscale identity, tunnel token) are **never** baked into the image.
-4. Optional: resize the rootfs partition to fill the card
+4. Optional on ext4: resize the rootfs partition to fill the card
    (`parted` + `resize2fs` are included).
 
-Only the **ext4 sdcard** image is built — no squashfs/initramfs variants.
+**Updating (sysupgrade)**
+
+Once running, update without removing the SD card: download the
+**squashfs** image from a newer release and flash it in LuCI
+*System → Backup / Flash Firmware* with **Keep settings** checked
+(or `sysupgrade <image>` over SSH). Settings survive; packages you
+installed yourself afterwards do not — everything in the table above
+is baked in, so normally nothing needs reinstalling.
+
+**Switching from ext4 to squashfs (one time)**
+
+Back up your config first (LuCI *System → Backup / Flash Firmware →
+Generate archive*). Then either write the squashfs image to the SD
+card once and restore the backup, or sysupgrade to it with
+Keep settings. After that one switch, every update is a plain
+sysupgrade. Squashfs also gives you a working factory reset; the
+512 MB rootfs partition holds the system plus a writable overlay,
+so no rootfs resizing is needed.
 
 ## Network defaults
 
@@ -179,7 +206,7 @@ trigger it manually from the *Actions* tab:
 
 | Workflow | What it does |
 |---|---|
-| [`build.yml`](.github/workflows/build.yml) | Clones ImmortalWrt, injects the DRAM timing, applies [`configs/cubie-a5e.config`](configs/cubie-a5e.config) and the [`files/`](files) overlay, builds the ext4 image and publishes a release |
+| [`build.yml`](.github/workflows/build.yml) | Clones ImmortalWrt, injects the DRAM timing, applies [`configs/cubie-a5e.config`](configs/cubie-a5e.config) and the [`files/`](files) overlay, builds the ext4 + squashfs images and publishes a release |
 
 ```text
 configs/            package selection (cubie-a5e.config)
